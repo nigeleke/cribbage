@@ -2035,9 +2035,9 @@ dependencies = [
 
 [[package]]
 name = "goofy-animals"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf315c39dc7b9e57efcae1e7fa1797a02b5a7402c3b1be7e205e20166440b2c1"
+checksum = "715fa7bf042c75aa455413422b0092c82dd9ffa1057edd4b08220f15994a59db"
 dependencies = [
  "const-str 0.6.4",
  "rand 0.9.5",

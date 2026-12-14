@@ -1,5 +1,4 @@
-use crate::constants::CARDS_DEALT_PER_HAND;
-use crate::{card::Card, cards::hand::Hand, types::Hands};
+use crate::{card::Card, cards::hand::Hand, constants::CARDS_DEALT_PER_HAND, types::Hands};
 
 /// The deck contains all cards at the start of the game and is drawn from
 /// during dealing and for the starter cut.

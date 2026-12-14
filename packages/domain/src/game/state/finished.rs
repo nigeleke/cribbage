@@ -1,9 +1,6 @@
-use crate::card::Card;
-use crate::cards::Crib;
-use crate::game::Finished;
-use crate::players::Roles;
-use crate::plays::PlayState;
-use crate::types::Hands;
+use crate::{
+    card::Card, cards::Crib, game::Finished, players::Roles, plays::PlayState, types::Hands,
+};
 
 impl Finished {
     pub(crate) const fn new(roles: Roles, hands: Hands, crib: Crib, starter: Card) -> Self {

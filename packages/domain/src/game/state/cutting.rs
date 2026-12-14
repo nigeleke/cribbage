@@ -1,7 +1,9 @@
-use crate::cards::{Crib, Deck};
-use crate::game::Cutting;
-use crate::players::Roles;
-use crate::types::Hands;
+use crate::{
+    cards::{Crib, Deck},
+    game::Cutting,
+    players::Roles,
+    types::Hands,
+};
 
 impl Cutting {
     pub(crate) const fn new(roles: Roles, hands: Hands, crib: Crib, deck: Deck) -> Self {

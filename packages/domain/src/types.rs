@@ -1,5 +1,4 @@
-use crate::constants::CARDS_DISCARDED_TO_CRIB;
-use crate::{card::Card, cards::Hand, players::PlayerData};
+use crate::{card::Card, cards::Hand, constants::CARDS_DISCARDED_TO_CRIB, players::PlayerData};
 
 /// The two cards cut by the players to determine who deals first.
 /// In Cribbage, the lower card wins the deal. Ties cause a redraw.

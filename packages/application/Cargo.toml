@@ -1,0 +1,26 @@
+[package]
+name          = "cribbage-application"
+version       = { workspace = true }
+edition       = { workspace = true }
+license       = { workspace = true }
+homepage      = { workspace = true }
+repository    = { workspace = true }
+documentation = { workspace = true }
+publish       = { workspace = true }
+
+[dependencies]
+cribbage-domain         = { workspace = true, features = ["serde"] }
+cribbage-macros         = { workspace = true }
+cribbage-infrastructure = { workspace = true }
+fastrand                = { workspace = true }
+serde                   = { workspace = true, features = ["derive"] }
+tellus                  = { workspace = true, features = ["persistence"] }
+tracing                 = { workspace = true }
+uuid                    = { workspace = true, features = ["v4", "v7", "serde"] }
+thiserror               = { workspace = true }
+tokio                   = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[dev-dependencies]
+fastrand = { workspace = true }
+strum    = { workspace = true, features = ["derive"] }
+tellus   = { workspace = true, features = ["test-util", "persistence-in-memory"] }

@@ -1,8 +1,10 @@
-use crate::card::Card;
-use crate::cards::Crib;
-use crate::game::{Hands, Playing};
-use crate::players::Roles;
-use crate::plays::PlayState;
+use crate::{
+    card::Card,
+    cards::Crib,
+    game::{Hands, Playing},
+    players::Roles,
+    plays::PlayState,
+};
 
 impl Playing {
     pub(crate) fn new(roles: Roles, hands: Hands, crib: Crib, starter: Card) -> Self {

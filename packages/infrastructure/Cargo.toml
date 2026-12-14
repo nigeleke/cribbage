@@ -1,0 +1,16 @@
+[package]
+name = "cribbage-infrastructure"
+version       = { workspace = true }
+edition       = { workspace = true }
+license       = { workspace = true }
+homepage      = { workspace = true }
+repository    = { workspace = true }
+documentation = { workspace = true }
+publish       = { workspace = true }
+
+[dependencies]
+sqlx                        = { workspace = true }
+tellus                      = { workspace = true, features = ["persistence"] }
+tellus-persistence-postgres = { workspace = true }
+
+[dev-dependencies]

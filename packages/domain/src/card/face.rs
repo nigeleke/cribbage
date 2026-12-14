@@ -1,7 +1,6 @@
 use strum::{EnumIter, FromRepr};
 
-use super::rank::Rank;
-use super::value::Value;
+use super::{rank::Rank, value::Value};
 
 /// The face of a playing card (Ace through King).
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, EnumIter, FromRepr)]

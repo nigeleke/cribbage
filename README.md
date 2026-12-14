@@ -27,42 +27,35 @@ It has been created as "a bit of fun" and, as of Dec 2025, the project is essent
 
 ```mermaid
 graph TD
-    dioxus["dioxus 0.8"] 
+    tellus["tellus"]
+    persistence["persistence"]
+    domain["domain"]
 
-    web["web"]
-    ui["ui"] 
-    api["api"]
-    server["server"]
+    persistence -> domain
 
-    web --> dioxus
-    web --> ui
-    web --> api
-
-    ui --> dioxus
-    ui --> api
-    
-    api --> dioxus
-    api --> server
+    tellus -> persistence
+    tellus -> domain
 ```
 
 ## Project Documentation
-  * [constants](doc/constants/index.html)
-  * [server](doc/server/index.html)
-  * [api](doc/api/index.html)
-  * [ui](doc/ui/index.html)
-  * [web](doc/web/index.html)
+  * [macros](doc/macros/index.html)
+  * [domain](doc/domain/index.html)
+  * [persistence](doc/persistence/index.html)
+  * [tellus](doc/tellus/index.html)
 
 ## Setup
 
 Note: git pre-commit checks require active database because the following commands are executed:
 
-  * `cargo sqlx migrate run`
-  * `cargo sqlx prepare`
+```bash
+cargo sqlx migrate run
+cargo sqlx prepare
+```
 
 ```bash
 DATABASE_URL=postgres://postgres:password@localhost:5432/cribbage
 docker-compose -f docker/compose.yml up -d
-cd packages/server
+cd packages/persistence
 cargo sqlx migrate run
 ```
 

@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS lobbies (
+    id UUID PRIMARY KEY,
+    state JSONB NOT NULL
+);

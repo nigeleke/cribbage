@@ -5,9 +5,11 @@ use kind::CallKind;
 // ------------------------------------
 use std::collections::HashSet;
 
-use crate::card::{Card, Face, Value};
-use crate::constants::PLAY_TARGET;
-use crate::scoreboard::Points;
+use crate::{
+    card::{Card, Face, Value},
+    constants::PLAY_TARGET,
+    scoreboard::Points,
+};
 
 /// A single scoring call made during a cribbage hand.
 ///

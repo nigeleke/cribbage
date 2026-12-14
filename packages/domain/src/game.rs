@@ -8,13 +8,15 @@ pub use capabilities::{HasHands, HasPlayState, HasRoles, HasScoreboard};
 pub(crate) mod tests;
 
 // ------------------------------------
-use crate::card::Card;
-use crate::cards::{Crib, Deck, Hand};
-use crate::constants::{CARDS_DEALT_PER_HAND, CARDS_IN_CRIB, PLAYERS_PER_GAME};
-use crate::players::{Dealer, Player, Pone, Roles};
-use crate::plays::PlayState;
-use crate::scoreboard::{Score, Scoreboard};
-use crate::types::{CutsForDeal, Discard, Discards, Hands};
+use crate::{
+    card::Card,
+    cards::{Crib, Deck, Hand},
+    constants::{CARDS_DEALT_PER_HAND, CARDS_IN_CRIB, PLAYERS_PER_GAME},
+    players::{Dealer, Player, Pone, Roles},
+    plays::PlayState,
+    scoreboard::{Score, Scoreboard},
+    types::{CutsForDeal, Discard, Discards, Hands},
+};
 
 /// A cribbage game in a specific phase of play.
 ///
@@ -539,8 +541,8 @@ impl Game<Playing> {
     /// # Errors
     ///
     /// * [`GameError::OutOfTurn`] – it is not this player’s turn
-    /// * [`GameError::InvalidGo`] – the player still has a legal play, or go
-    ///   has already been resolved
+    /// * [`GameError::InvalidGo`] – the player still has a legal play, or go has already been
+    ///   resolved
     pub fn go(mut self, player: Player) -> Result<GoOutcome> {
         self.validate_go(player)?;
 

@@ -1,7 +1,10 @@
-use crate::game::{
-    Cutting, Dealing, Discarding, Finished, Game, Playing, ScoringCrib, ScoringDealer, ScoringPone,
+use crate::{
+    game::{
+        Cutting, Dealing, Discarding, Finished, Game, Playing, ScoringCrib, ScoringDealer,
+        ScoringPone,
+    },
+    players::{Player, Roles},
 };
-use crate::players::{Player, Roles};
 
 /// Provides access to the current dealer and pone.
 pub trait HasRoles {

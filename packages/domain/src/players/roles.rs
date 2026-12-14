@@ -1,5 +1,6 @@
 use crate::{
-    players::dealer::Dealer, players::player::Player, players::pone::Pone, types::CutsForDeal,
+    players::{dealer::Dealer, player::Player, pone::Pone},
+    types::CutsForDeal,
 };
 
 /// Represents the roles assigned to players in a round.
@@ -70,8 +71,7 @@ impl std::fmt::Debug for Roles {
 #[cfg(test)]
 #[coverage(off)]
 mod tests {
-    use crate::card;
-    use crate::players::player::Player;
+    use crate::{card, players::player::Player};
 
     use super::*;
 

@@ -22,16 +22,18 @@ mod macros;
 ///
 /// This module provides a convenient set of imports for working with a game.
 pub mod prelude {
-    pub use super::card::{Card, Face, Suit};
-    pub use super::cards::{Crib, Deck, Hand};
-    pub use super::game::{
-        CutForDealOutcome, CutStarterOutcome, Cutting, DealOutcome, Dealing, DiscardOutcome,
-        Discarding, DomainError, Finished, Game, GoOutcome, HasHands, HasPlayState, HasRoles,
-        HasScoreboard, PlayOutcome, Playing, ScoreCribOutcome, ScoreDealerOutcome,
-        ScorePoneOutcome, Scoring, ScoringCrib, ScoringDealer, ScoringPone, Starting,
+    pub use super::{
+        card::{Card, Face, Suit},
+        cards::{Crib, Deck, Hand},
+        game::{
+            CutForDealOutcome, CutStarterOutcome, Cutting, DealOutcome, Dealing, DiscardOutcome,
+            Discarding, DomainError, Finished, Game, GoOutcome, HasHands, HasPlayState, HasRoles,
+            HasScoreboard, PlayOutcome, Playing, ScoreCribOutcome, ScoreDealerOutcome,
+            ScorePoneOutcome, Scoring, ScoringCrib, ScoringDealer, ScoringPone, Starting,
+        },
+        players::{Player, Roles},
+        plays::{Play, PlayState},
+        scoreboard::{Call, Pegs, Points, Score, Scoreboard},
+        types::{Discard, Hands},
     };
-    pub use super::players::{Player, Roles};
-    pub use super::plays::{Play, PlayState};
-    pub use super::scoreboard::{Call, Pegs, Points, Score, Scoreboard};
-    pub use super::types::{Discard, Hands};
 }

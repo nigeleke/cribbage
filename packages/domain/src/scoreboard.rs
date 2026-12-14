@@ -9,8 +9,7 @@ pub use points::Points;
 pub use score::Score;
 
 // ------------------------------------
-use crate::constants::WINNING_SCORE;
-use crate::players::Player;
+use crate::{constants::WINNING_SCORE, players::Player};
 
 /// The scoreboard for a game, retaining its complete scoring history.
 ///

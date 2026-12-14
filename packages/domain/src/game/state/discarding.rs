@@ -1,8 +1,10 @@
-use crate::card::Card;
-use crate::cards::Deck;
-use crate::game::{Discarding, DomainError, Result};
-use crate::players::{Player, Roles};
-use crate::types::{Discard, Discards, Hands};
+use crate::{
+    card::Card,
+    cards::Deck,
+    game::{Discarding, DomainError, Result},
+    players::{Player, Roles},
+    types::{Discard, Discards, Hands},
+};
 
 impl Discarding {
     pub(crate) fn new(roles: Roles, hands: Hands, deck: Deck) -> Self {

@@ -5,12 +5,14 @@ use flush_rule::FlushRule;
 // ------------------------------------
 use itertools::Itertools;
 
-use crate::card::Card;
-use crate::cards::{Crib, Hand};
-use crate::constants::MINIMUM_RUN_LENGTH;
-use crate::players::Player;
-use crate::plays::{GoStatus, PlayState};
-use crate::scoreboard::{Call, Points};
+use crate::{
+    card::Card,
+    cards::{Crib, Hand},
+    constants::MINIMUM_RUN_LENGTH,
+    players::Player,
+    plays::{GoStatus, PlayState},
+    scoreboard::{Call, Points},
+};
 
 /// One atomic scoring action.
 #[derive(Clone, PartialEq, Eq)]

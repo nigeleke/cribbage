@@ -1,6 +1,8 @@
-use crate::game::{Card, Game, Playing};
-use crate::players::Player;
-use crate::plays::PlayState;
+use crate::{
+    game::{Card, Game, Playing},
+    players::Player,
+    plays::PlayState,
+};
 
 /// Provides read-only access to the players' hands.
 pub trait HasPlayState {

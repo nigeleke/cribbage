@@ -1,10 +1,12 @@
-use crate::card::{Card, Value};
-use crate::cards::Hand;
-use crate::constants::PLAY_TARGET;
-use crate::players::{Player, PlayerData};
-use crate::plays::{GoStatus, Play};
-use crate::scoreboard::Score;
-use crate::types::Hands;
+use crate::{
+    card::{Card, Value},
+    cards::Hand,
+    constants::PLAY_TARGET,
+    players::{Player, PlayerData},
+    plays::{GoStatus, Play},
+    scoreboard::Score,
+    types::Hands,
+};
 
 /// Represents the current state of play during the pegging phase.
 ///

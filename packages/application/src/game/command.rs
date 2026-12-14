@@ -1,7 +1,6 @@
 use cribbage_domain::prelude::{Card, Deck, Discard};
 
-use crate::game::Users;
-use crate::user::UserId;
+use crate::{game::Users, user::UserId};
 
 /// A command representing an action requested on a game.
 #[derive(Debug)]

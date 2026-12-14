@@ -1,5 +1,4 @@
-use crate::card::Card;
-use crate::players::Player;
+use crate::{card::Card, players::Player};
 
 /// Represents a single play in the pegging phase of the game.
 ///

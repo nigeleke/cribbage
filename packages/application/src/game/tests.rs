@@ -1,12 +1,13 @@
 use super::*;
 
-use std::assert_matches;
-use std::collections::HashSet;
+use std::{assert_matches, collections::HashSet};
 
 use cribbage_domain::prelude::{HasHands, HasPlayState, HasRoles, Player};
 
-use crate::test_support::{GameScenario, ShuffledDeckSource};
-use crate::user::UserId;
+use crate::{
+    test_support::{GameScenario, ShuffledDeckSource},
+    user::UserId,
+};
 
 #[test]
 fn game_is_created() {
@@ -16,7 +17,7 @@ fn game_is_created() {
 
     scenario
         .to_fixture()
-        .when(GameCommand::CreateGame {
+        .when_tell_hosted(GameCommand::CreateGame {
             users: users,
             deck: deck,
         })
@@ -31,7 +32,7 @@ fn user1_cuts_for_deal() {
 
     scenario
         .to_fixture()
-        .when(GameCommand::CutForDeal { user: host })
+        .when_tell_hosted(GameCommand::CutForDeal { user: host })
         .then(|actual| assert_matches!(actual, GameState::Starting { .. }));
 }
 
@@ -44,7 +45,7 @@ fn user_cuts_for_deal_twice() {
     scenario
         .to_fixture()
         .given_event(GameEvent::CutForDealMade { user: host })
-        .when(GameCommand::CutForDeal { user: host })
+        .when_tell_hosted(GameCommand::CutForDeal { user: host })
         .then_error(|error| assert_matches!(error, GameError::DomainError(_)));
 }
 
@@ -58,7 +59,7 @@ fn user2_cuts_for_deal() {
     scenario
         .to_fixture()
         .given_event(GameEvent::CutForDealMade { user: host })
-        .when(GameCommand::CutForDeal { user: guest })
+        .when_tell_hosted(GameCommand::CutForDeal { user: guest })
         .then(|actual| {
             assert_matches!(
                 actual,
@@ -74,7 +75,7 @@ fn hands_dealt_after_cut_made() {
 
     scenario
         .to_fixture()
-        .when(GameCommand::DealHands { deck })
+        .when_tell_hosted(GameCommand::DealHands { deck })
         .then(|actual| assert_matches!(actual, GameState::Discarding { .. }));
 }
 
@@ -88,7 +89,7 @@ fn user1_discards_to_crib() {
 
     scenario
         .to_fixture()
-        .when(GameCommand::Discard { user, discard })
+        .when_tell_hosted(GameCommand::Discard { user, discard })
         .then(|actual| assert_matches!(actual, GameState::Discarding { .. }));
 }
 
@@ -103,7 +104,7 @@ fn user_discards_to_crib_twice() {
     scenario
         .to_fixture()
         .given_event(GameEvent::DiscardMade { user, discard })
-        .when(GameCommand::Discard { user, discard })
+        .when_tell_hosted(GameCommand::Discard { user, discard })
         .then_error(|error| assert_matches!(error, GameError::DomainError(_)));
 }
 
@@ -126,7 +127,7 @@ fn user2_discards_to_crib() {
             user: user0,
             discard: discard0,
         })
-        .when(GameCommand::Discard {
+        .when_tell_hosted(GameCommand::Discard {
             user: user1,
             discard: discard1,
         })
@@ -139,7 +140,7 @@ fn starter_card_is_cut() {
 
     scenario
         .to_fixture()
-        .when(GameCommand::CutStarter)
+        .when_tell_hosted(GameCommand::CutStarter)
         .then(|actual| assert_matches!(actual, GameState::Playing { .. }));
 }
 
@@ -153,7 +154,7 @@ fn user_plays_card() {
 
     scenario
         .to_fixture()
-        .when(GameCommand::PlayCard { user, card })
+        .when_tell_hosted(GameCommand::PlayCard { user, card })
         .then(|actual| assert_matches!(actual, GameState::Playing { .. }));
 }
 
@@ -165,7 +166,7 @@ fn user_go() {
 
     scenario
         .to_fixture()
-        .when(GameCommand::Go { user })
+        .when_tell_hosted(GameCommand::Go { user })
         .then(|actual| assert_matches!(actual, GameState::Playing { .. }));
 }
 
@@ -175,7 +176,7 @@ fn pone_is_scored() {
 
     scenario
         .to_fixture()
-        .when(GameCommand::ScorePone)
+        .when_tell_hosted(GameCommand::ScorePone)
         .then(|actual| assert_matches!(actual, GameState::ScoringDealer { .. }));
 }
 
@@ -185,7 +186,7 @@ fn dealer_is_scored() {
 
     scenario
         .to_fixture()
-        .when(GameCommand::ScoreDealer)
+        .when_tell_hosted(GameCommand::ScoreDealer)
         .then(|actual| assert_matches!(actual, GameState::ScoringCrib { .. }));
 }
 
@@ -195,7 +196,7 @@ fn crib_is_scored() {
 
     scenario
         .to_fixture()
-        .when(GameCommand::ScoreCrib)
+        .when_tell_hosted(GameCommand::ScoreCrib)
         .then(|actual| assert_matches!(actual, GameState::Dealing { .. }));
 }
 
@@ -237,16 +238,11 @@ fn game_is_won() {
         assert!(!matches!(fixture.state(), GameState::Finished { .. }));
 
         fixture
-            .when(winning_command)
+            .when_tell_hosted(winning_command)
             .then(|actual| assert_matches!(actual, GameState::Finished { .. }));
 
         expected_commands.is_empty()
     };
 
     (0..10000).any(|_| do_game());
-
-    // assert!(
-    //     expected_commands.is_empty(),
-    //     "Uncovered command types: {expected_commands:?}"
-    // );
 }

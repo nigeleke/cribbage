@@ -7,4 +7,3 @@ pub use hands::HasHands;
 pub use play_state::HasPlayState;
 pub use roles::HasRoles;
 pub use scoreboard::HasScoreboard;
-

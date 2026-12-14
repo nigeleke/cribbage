@@ -1,6 +1,8 @@
-use crate::cards::Deck;
-use crate::game::{DomainError, Result, Starting};
-use crate::players::Player;
+use crate::{
+    cards::Deck,
+    game::{DomainError, Result, Starting},
+    players::Player,
+};
 
 impl Starting {
     pub(crate) fn new(deck: Deck) -> Self {

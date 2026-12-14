@@ -281,8 +281,7 @@ mod the_crib {
 /// various card combinations that score points.
 mod before_the_play {
     use super::*;
-    use crate::card;
-    use crate::scoreboard::Call;
+    use crate::{card, scoreboard::Call};
     use pretty_assertions::assert_eq;
 
     #[test]
@@ -386,9 +385,7 @@ mod before_the_play {
 /// count 10 each; every other card counts its pip value (the ace counts one).
 mod the_play {
     use super::*;
-    use crate::plays::GoStatus;
-    use crate::scoreboard::Call;
-    use crate::{card, plays};
+    use crate::{card, plays, plays::GoStatus, scoreboard::Call};
     use pretty_assertions::assert_eq;
 
     #[test]
@@ -829,9 +826,7 @@ mod the_play {
 /// have a Go on the last card if not earlier.
 mod the_go {
     use super::*;
-    use crate::plays;
-    use crate::plays::GoStatus;
-    use crate::scoreboard::Call;
+    use crate::{plays, plays::GoStatus, scoreboard::Call};
     use pretty_assertions::assert_eq;
 
     #[test]
@@ -1096,18 +1091,18 @@ mod the_go {
 /// for the following combinations:
 ///
 ///   - Fifteen: For adding a card that makes the total 15 Peg 2
-///   - Pair: For adding a card of the same rank as the card just played Peg 2 (Note that face
-///     cards pair only by actual rank: jack with jack, but not jack with queen.)
+///   - Pair: For adding a card of the same rank as the card just played Peg 2 (Note that face cards
+///     pair only by actual rank: jack with jack, but not jack with queen.)
 ///   - Triplet: For adding the third card of the same rank. Peg 6
-///   - Four: (also called "Double Pair" or "Double Pair Royal") For adding the fourth card of
-///     the same rank Peg 12
+///   - Four: (also called "Double Pair" or "Double Pair Royal") For adding the fourth card of the
+///     same rank Peg 12
 ///   - Run (Sequence): For adding a card that forms, with those just played:
 ///     - For a sequence of three Peg 3
 ///     - For a sequence of four. Peg 4
 ///     - For a sequence of five. Peg 5
-///     - (Peg one point more for each extra card of a sequence. Note that runs are independent
-///       of suits, but go strictly by rank; to illustrate: 9, 10, J, or J, 9, 10 is a run but
-///       9, 10, Q is not)
+///     - (Peg one point more for each extra card of a sequence. Note that runs are independent of
+///       suits, but go strictly by rank; to illustrate: 9, 10, J, or J, 9, 10 is a run but 9, 10, Q
+///       is not)
 ///
 /// It is important to keep track of the order in which cards are played to determine whether
 /// what looks like a sequence or a run has been interrupted by a "foreign card." Example:
@@ -1119,8 +1114,7 @@ mod the_go {
 /// true run with no foreign card.
 mod pegging {
     use super::*;
-    use crate::scoreboard::Call;
-    use crate::{card, plays};
+    use crate::{card, plays, scoreboard::Call};
     use pretty_assertions::assert_eq;
 
     #[test]
@@ -1278,8 +1272,7 @@ mod pegging {
 /// Combinations counts
 ///   - Fifteen. Each combination of cards that totals 15 2
 ///   - Pair. Each pair of cards of the same rank 2
-///   - Run. Each combination of three or more 1 cards in sequence (for each card in the
-///     sequence)
+///   - Run. Each combination of three or more 1 cards in sequence (for each card in the sequence)
 ///   - Flush.
 ///     - Four cards of the same suit in hand 4 (excluding the crib, and the starter)
 ///     - Four cards in hand or crib of the same 5 suit as the starter. (There is no count for
@@ -1487,8 +1480,10 @@ mod counting_the_hands {
 /// two different cards duplicated, counts 16.
 mod combinations {
     use super::*;
-    use crate::scoreboard::{Call, Score};
-    use crate::{card, crib, hand};
+    use crate::{
+        card, crib, hand,
+        scoreboard::{Call, Score},
+    };
     use pretty_assertions::assert_eq;
 
     #[test]
@@ -1566,8 +1561,10 @@ mod combinations {
 /// hit 15 can also be done four ways for 8 points. Total = 29 points.
 mod a_perfect_29 {
     use super::*;
-    use crate::scoreboard::{Call, Score};
-    use crate::{card, hand};
+    use crate::{
+        card, hand,
+        scoreboard::{Call, Score},
+    };
     use pretty_assertions::assert_eq;
 
     #[test]
@@ -1766,8 +1763,9 @@ mod internal {
 //                                           scoreboard: Scoreboard(<score>,<score>),
 //                                           roles: Dealer(<player>), Pone(<player>),
 //                                           hands: Hand([<cards>]), Hand([<cards>]),
-//                                           play_state: Next(<player>), GoStatus(NotCalled), Pending(<player> -> [<cards>], <player> -> [<cards>]), Current((<player> -> [<cards>])), Previous(),
-//                                           cut: [<cards>],
+//                                           play_state: Next(<player>), GoStatus(NotCalled),
+// Pending(<player> -> [<cards>], <player> -> [<cards>]), Current((<player> -> [<cards>])),
+// Previous(),                                           cut: [<cards>],
 //                                           crib: Crib(),
 //                                           pending: Pending(<player>, <player>)
 //                                       )
@@ -1792,9 +1790,9 @@ mod internal {
 //                      hands: Hand([<cards>]), Hand([<cards>]),
 //                      cut: [<cards>],
 //                      crib: Crib([<cards>]),
-//                      pegging: <player> -> Fifteen: ([<cards>]) -> 2, Fifteen: ([<cards>]) -> 2, Run: ([<cards>]) -> 4, Flush: ([<cards>]) -> 4,
-//                      pending: Pending(<player>, <player>)
-//                  )
+//                      pegging: <player> -> Fifteen: ([<cards>]) -> 2, Fifteen: ([<cards>]) -> 2,
+// Run: ([<cards>]) -> 4, Flush: ([<cards>]) -> 4,                      pending: Pending(<player>,
+// <player>)                  )
 //                  ")
 //              });
 //      }
@@ -1817,9 +1815,9 @@ mod internal {
 //                      hands: Hand([<cards>]), Hand([<cards>]),
 //                      cut: [<cards>],
 //                      crib: Crib([<cards>]),
-//                      pegging: <player> -> Fifteen: ([<cards>]) -> 2, Fifteen: ([<cards>]) -> 2, Run: ([<cards>]) -> 4, Flush: ([<cards>]) -> 4,
-//                      pending: Pending(<player>, <player>)
-//                  )
+//                      pegging: <player> -> Fifteen: ([<cards>]) -> 2, Fifteen: ([<cards>]) -> 2,
+// Run: ([<cards>]) -> 4, Flush: ([<cards>]) -> 4,                      pending: Pending(<player>,
+// <player>)                  )
 //                  ")
 //              });
 //      }
@@ -1842,8 +1840,8 @@ mod internal {
 //                      hands: Hand([<cards>]), Hand([<cards>]),
 //                      cut: [<cards>],
 //                      crib: Crib([<cards>]),
-//                      pegging: <player> -> Pair: ([<cards>]) -> 2, Run: ([<cards>]) -> 4, Run: ([<cards>]) -> 4,
-//                      pending: Pending(<player>, <player>)
+//                      pegging: <player> -> Pair: ([<cards>]) -> 2, Run: ([<cards>]) -> 4, Run:
+// ([<cards>]) -> 4,                      pending: Pending(<player>, <player>)
 //                  )
 //                  ")
 //              });

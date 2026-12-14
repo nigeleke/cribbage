@@ -1,5 +1,4 @@
-use crate::constants::PLAYERS_PER_GAME;
-use crate::players::Player;
+use crate::{constants::PLAYERS_PER_GAME, players::Player};
 
 /// A pair of values, one for each player, indexable by `Player`.
 #[derive(Clone, PartialEq, Eq)]

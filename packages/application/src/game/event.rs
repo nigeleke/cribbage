@@ -2,8 +2,7 @@ use cribbage_domain::prelude::{Card, Deck, Discard};
 use serde::{Deserialize, Serialize};
 use tellus::{SchemaVersion, Versioned};
 
-use crate::game::Users;
-use crate::user::UserId;
+use crate::{game::Users, user::UserId};
 
 /// An event recording a change in the game.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

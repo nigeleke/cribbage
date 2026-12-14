@@ -1,15 +1,20 @@
-use crate::card::Card;
-use crate::cards::{Crib, Deck};
-use crate::constants::PLAYERS_PER_GAME;
-use crate::game::{
-    CutsForDeal, Cutting, Dealing, Discarding, Discards, Finished, Game, Playing, Scoring,
-    ScoringCrib, ScoringDealer, ScoringPone, Starting,
+use crate::{
+    card,
+    card::Card,
+    cards,
+    cards::{Crib, Deck},
+    constants::PLAYERS_PER_GAME,
+    crib, deck,
+    game::{
+        CutsForDeal, Cutting, Dealing, Discarding, Discards, Finished, Game, Playing, Scoring,
+        ScoringCrib, ScoringDealer, ScoringPone, Starting,
+    },
+    hand,
+    players::{Dealer, Player, Roles},
+    plays::{GoStatus, Play, PlayState},
+    scoreboard::{Call, Scoreboard},
+    types::Hands,
 };
-use crate::players::{Dealer, Player, Roles};
-use crate::plays::{GoStatus, Play, PlayState};
-use crate::scoreboard::{Call, Scoreboard};
-use crate::types::Hands;
-use crate::{card, cards, crib, deck, hand};
 
 pub struct GameFixture {
     cuts: CutsForDeal,

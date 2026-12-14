@@ -1,5 +1,4 @@
-use crate::game::Dealing;
-use crate::players::Roles;
+use crate::{game::Dealing, players::Roles};
 
 impl From<Roles> for Dealing {
     fn from(roles: Roles) -> Self {

@@ -1,8 +1,10 @@
-use crate::game::{
-    Cutting, Discarding, Finished, Game, Hand, Playing, ScoringCrib, ScoringDealer, ScoringPone,
+use crate::{
+    game::{
+        Cutting, Discarding, Finished, Game, Hand, Playing, ScoringCrib, ScoringDealer, ScoringPone,
+    },
+    players::Player,
+    types::Hands,
 };
-use crate::players::Player;
-use crate::types::Hands;
 
 /// Provides read-only access to the players' hands.
 pub trait HasHands {

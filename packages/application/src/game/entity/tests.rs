@@ -1,27 +1,31 @@
-use super::*;
-
 use std::{assert_matches, collections::HashSet};
 
 use cribbage_domain::prelude::{HasHands, HasPlayState, HasRoles, Player};
 
 use crate::{
+    game::Users,
     test_support::{GameScenario, ShuffledDeckSource},
     user::UserId,
 };
 
+use super::*;
+
 #[test]
 fn game_is_created() {
+    use crate::game::DeckSource;
+
     let scenario = GameScenario::default();
     let users = Users::new(UserId::new(), UserId::new());
     let deck = ShuffledDeckSource::new().new_deck();
 
     scenario
         .to_fixture()
-        .when_tell_hosted(GameCommand::CreateGame {
-            users: users,
-            deck: deck,
+        .when_ask_hosted(|reply_to| GameCommand::CreateGame {
+            users,
+            deck,
+            reply_to,
         })
-        .then(|actual| assert_matches!(actual, GameState::Starting { .. }));
+        .then_state(|actual| assert_matches!(actual, GameState::Starting { .. }));
 }
 
 #[test]
@@ -32,8 +36,11 @@ fn user1_cuts_for_deal() {
 
     scenario
         .to_fixture()
-        .when_tell_hosted(GameCommand::CutForDeal { user: host })
-        .then(|actual| assert_matches!(actual, GameState::Starting { .. }));
+        .when_ask_hosted(|reply_to| GameCommand::CutForDeal {
+            user: host,
+            reply_to,
+        })
+        .then_state(|actual| assert_matches!(actual, GameState::Starting { .. }));
 }
 
 #[test]
@@ -45,8 +52,12 @@ fn user_cuts_for_deal_twice() {
     scenario
         .to_fixture()
         .given_event(GameEvent::CutForDealMade { user: host })
-        .when_tell_hosted(GameCommand::CutForDeal { user: host })
-        .then_error(|error| assert_matches!(error, GameError::DomainError(_)));
+        .when_ask_hosted(|reply_to| GameCommand::CutForDeal {
+            user: host,
+            reply_to,
+        })
+        .then_reply(|actual| assert_matches!(actual, Err(GameError::DomainError(_))))
+        .then_ok_without_events();
 }
 
 #[test]
@@ -59,8 +70,11 @@ fn user2_cuts_for_deal() {
     scenario
         .to_fixture()
         .given_event(GameEvent::CutForDealMade { user: host })
-        .when_tell_hosted(GameCommand::CutForDeal { user: guest })
-        .then(|actual| {
+        .when_ask_hosted(|reply_to| GameCommand::CutForDeal {
+            user: guest,
+            reply_to,
+        })
+        .then_state(|actual| {
             assert_matches!(
                 actual,
                 GameState::Dealing { .. } | GameState::Starting { .. }
@@ -70,13 +84,15 @@ fn user2_cuts_for_deal() {
 
 #[test]
 fn hands_dealt_after_cut_made() {
+    use crate::game::DeckSource;
+
     let scenario = GameScenario::default().given_dealing();
     let deck = ShuffledDeckSource::new().new_deck();
 
     scenario
-        .to_fixture()
+        .to_fixture::<()>()
         .when_tell_hosted(GameCommand::DealHands { deck })
-        .then(|actual| assert_matches!(actual, GameState::Discarding { .. }));
+        .then_state(|actual| assert_matches!(actual, GameState::Discarding { .. }));
 }
 
 #[test]
@@ -89,8 +105,12 @@ fn user1_discards_to_crib() {
 
     scenario
         .to_fixture()
-        .when_tell_hosted(GameCommand::Discard { user, discard })
-        .then(|actual| assert_matches!(actual, GameState::Discarding { .. }));
+        .when_ask_hosted(|reply_to| GameCommand::Discard {
+            user,
+            discard,
+            reply_to,
+        })
+        .then_state(|actual| assert_matches!(actual, GameState::Discarding { .. }));
 }
 
 #[test]
@@ -104,8 +124,13 @@ fn user_discards_to_crib_twice() {
     scenario
         .to_fixture()
         .given_event(GameEvent::DiscardMade { user, discard })
-        .when_tell_hosted(GameCommand::Discard { user, discard })
-        .then_error(|error| assert_matches!(error, GameError::DomainError(_)));
+        .when_ask_hosted(|reply_to| GameCommand::Discard {
+            user,
+            discard,
+            reply_to,
+        })
+        .then_reply(|actual| assert_matches!(actual, Err(GameError::DomainError(_))))
+        .then_ok_without_events();
 }
 
 #[test]
@@ -127,11 +152,12 @@ fn user2_discards_to_crib() {
             user: user0,
             discard: discard0,
         })
-        .when_tell_hosted(GameCommand::Discard {
+        .when_ask_hosted(|reply_to| GameCommand::Discard {
             user: user1,
             discard: discard1,
+            reply_to,
         })
-        .then(|actual| assert_matches!(actual, GameState::Cutting { .. }));
+        .then_state(|actual| assert_matches!(actual, GameState::Cutting { .. }));
 }
 
 #[test]
@@ -139,9 +165,9 @@ fn starter_card_is_cut() {
     let scenario = GameScenario::default().given_cutting();
 
     scenario
-        .to_fixture()
+        .to_fixture::<()>()
         .when_tell_hosted(GameCommand::CutStarter)
-        .then(|actual| assert_matches!(actual, GameState::Playing { .. }));
+        .then_state(|actual| assert_matches!(actual, GameState::Playing { .. }));
 }
 
 #[test]
@@ -154,8 +180,12 @@ fn user_plays_card() {
 
     scenario
         .to_fixture()
-        .when_tell_hosted(GameCommand::PlayCard { user, card })
-        .then(|actual| assert_matches!(actual, GameState::Playing { .. }));
+        .when_ask_hosted(|reply_to| GameCommand::PlayCard {
+            user,
+            card,
+            reply_to,
+        })
+        .then_state(|actual| assert_matches!(actual, GameState::Playing { .. }));
 }
 
 #[test]
@@ -166,8 +196,8 @@ fn user_go() {
 
     scenario
         .to_fixture()
-        .when_tell_hosted(GameCommand::Go { user })
-        .then(|actual| assert_matches!(actual, GameState::Playing { .. }));
+        .when_ask_hosted(|reply_to| GameCommand::Go { user, reply_to })
+        .then_state(|actual| assert_matches!(actual, GameState::Playing { .. }));
 }
 
 #[test]
@@ -175,9 +205,9 @@ fn pone_is_scored() {
     let scenario = GameScenario::default().given_scoring_pone();
 
     scenario
-        .to_fixture()
+        .to_fixture::<()>()
         .when_tell_hosted(GameCommand::ScorePone)
-        .then(|actual| assert_matches!(actual, GameState::ScoringDealer { .. }));
+        .then_state(|actual| assert_matches!(actual, GameState::ScoringDealer { .. }));
 }
 
 #[test]
@@ -185,9 +215,9 @@ fn dealer_is_scored() {
     let scenario = GameScenario::default().given_scoring_dealer();
 
     scenario
-        .to_fixture()
+        .to_fixture::<()>()
         .when_tell_hosted(GameCommand::ScoreDealer)
-        .then(|actual| assert_matches!(actual, GameState::ScoringCrib { .. }));
+        .then_state(|actual| assert_matches!(actual, GameState::ScoringCrib { .. }));
 }
 
 #[test]
@@ -195,9 +225,9 @@ fn crib_is_scored() {
     let scenario = GameScenario::default().given_scoring_crib();
 
     scenario
-        .to_fixture()
+        .to_fixture::<()>()
         .when_tell_hosted(GameCommand::ScoreCrib)
-        .then(|actual| assert_matches!(actual, GameState::Dealing { .. }));
+        .then_state(|actual| assert_matches!(actual, GameState::Dealing { .. }));
 }
 
 #[test]
@@ -234,15 +264,18 @@ fn game_is_won() {
         let events = scenario.events();
         let events = &events[..events.len().saturating_sub(1)];
 
-        let fixture = scenario.to_fixture_init().given(events);
+        let fixture = scenario.to_fixture_init::<()>().given(events);
         assert!(!matches!(fixture.state(), GameState::Finished { .. }));
 
         fixture
             .when_tell_hosted(winning_command)
-            .then(|actual| assert_matches!(actual, GameState::Finished { .. }));
+            .then_state(|actual| assert_matches!(actual, GameState::Finished { .. }));
 
         expected_commands.is_empty()
     };
 
-    (0..10000).any(|_| do_game());
+    assert!(
+        (0..10000).any(|_| do_game()),
+        "failed to test all finishing scenarios"
+    );
 }

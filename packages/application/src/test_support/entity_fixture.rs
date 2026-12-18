@@ -1,6 +1,7 @@
 use tellus::{
-    Effect, EventSourced, Hosted, Incoming, ReplyTo, StashMode, Stashed, Timed, TimerMode,
-    Unstashed, Untimed, testing::TestContext,
+    EventSourced, Hosted, Incoming, ReplyTo, StashMode, Stashed, Timed, TimerMode, Unstashed,
+    Untimed,
+    testing::{self, TestContext},
 };
 
 pub trait TestContextFactory<M, S>: TimerMode
@@ -36,27 +37,28 @@ impl<M: Send + 'static> TestContextFactory<M, Stashed> for Timed {
     }
 }
 
-pub struct EntityFixture<E, M = E::Command>
+pub struct EntityFixture<E, R>
 where
     E: EventSourced,
     E::Command: Send + 'static,
-    E::Timers: Send + 'static + TestContextFactory<M, E::Stash>,
+    E::Timers: Send + 'static + TestContextFactory<E::Command, E::Stash>,
     E::Stash: StashMode,
-    M: Send + 'static, // message type of the TestContext
 {
-    context: TestContext<M, E::Timers, E::Stash>,
+    context: TestContext<E::Command, E::Timers, E::Stash>,
     entity: E,
     state: E::State,
-    when_result: Option<Result<Effect<E>, E::Error>>,
+    handle_result: Option<Result<(), E::Error>>,
+    emitted_events: Vec<E::Event>,
+    ask_result: Option<Result<R, E::Error>>,
 }
 
-impl<E, M> EntityFixture<E, M>
+impl<E, R> EntityFixture<E, R>
 where
     E: EventSourced,
     E::Command: Send + 'static,
-    E::Timers: Send + 'static + TestContextFactory<M, E::Stash>,
+    E::Event: Clone,
+    E::Timers: Send + 'static + TestContextFactory<E::Command, E::Stash>,
     E::Stash: StashMode,
-    M: Send + 'static,
 {
     pub fn new(entity: E) -> Self {
         let context = E::Timers::create();
@@ -65,16 +67,20 @@ where
             context,
             entity,
             state,
-            when_result: None,
+            handle_result: None,
+            emitted_events: Vec::default(),
+            ask_result: None,
         }
     }
 
     pub fn given(self, events: impl Into<Vec<E::Event>>) -> Self {
         let Self {
             context,
-            mut state,
             entity,
-            when_result,
+            mut state,
+            handle_result,
+            emitted_events,
+            ask_result,
         } = self;
 
         for event in events.into() {
@@ -85,7 +91,9 @@ where
             context,
             entity,
             state,
-            when_result,
+            handle_result,
+            emitted_events,
+            ask_result,
         }
     }
 
@@ -93,14 +101,40 @@ where
         self.given(vec![event])
     }
 
-    pub fn then(self, assert: impl FnOnce(&E::State)) -> Self
+    pub fn then_state(self, assert_state: impl FnOnce(&E::State)) -> Self
     where
         E::State: std::fmt::Debug,
     {
-        match self.when_result {
-            Some(Ok(_)) => assert(&self.state),
+        match self.handle_result {
+            Some(Ok(_)) => assert_state(&self.state),
             Some(Err(ref e)) => panic!("when failed; expected Ok, got error: {e:?}"),
             None => panic!("when not executed"),
+        }
+        self
+    }
+
+    pub fn then_ok_without_events(self) -> Self
+    where
+        E::Event: PartialEq + std::fmt::Debug,
+    {
+        match self.handle_result {
+            Some(Ok(_)) => {
+                let events = &self.emitted_events;
+                assert!(events.is_empty(), "expected no events, got {events:#?}");
+            }
+            Some(Err(ref e)) => panic!("when failed; expected Ok, got error: {e:?}"),
+            None => panic!("when not executed"),
+        }
+        self
+    }
+
+    pub fn then_reply(self, assert_reply: impl FnOnce(&Result<R, E::Error>)) -> Self
+    where
+        E::State: std::fmt::Debug,
+    {
+        match &self.ask_result {
+            Some(reply) => assert_reply(&reply),
+            None => panic!("then_reply: expected reply, got None"),
         }
         self
     }
@@ -109,7 +143,7 @@ where
     where
         E::Error: std::fmt::Debug,
     {
-        match &self.when_result {
+        match &self.handle_result {
             Some(Ok(_)) => panic!("when succeeded; expected error"),
             Some(Err(actual)) => assert(actual),
             None => panic!("when not executed"),
@@ -121,19 +155,10 @@ where
         &self.state
     }
 
-    pub fn context(&mut self) -> &mut TestContext<M, E::Timers, E::Stash> {
+    pub fn context(&mut self) -> &mut TestContext<E::Command, E::Timers, E::Stash> {
         &mut self.context
     }
-}
 
-impl<E> EntityFixture<E, E::Command>
-where
-    E: EventSourced,
-    E::Command: Send + 'static,
-    E::Event: Clone,
-    E::Timers: Send + 'static + TestContextFactory<E::Command, E::Stash>,
-    E::Stash: StashMode,
-{
     pub fn when_tell(self, command: E::Command) -> Self {
         self.when_incoming(Incoming::Message(command))
     }
@@ -145,30 +170,37 @@ where
         self.when_tell(Hosted::Message(command))
     }
 
-    pub fn when_ask<R>(
+    pub fn when_ask(
         self,
         make_message: impl FnOnce(ReplyTo<Result<R, E::Error>>) -> E::Command,
     ) -> Self
     where
-        E::Error: 'static,
-        R: 'static,
+        E::Error: Send + 'static,
+        R: Send + 'static,
     {
-        let reply_to = self
-            .context
-            .context()
-            .reply_to(|_result| unreachable!("test fixture does not expect replies"));
+        let mut asker = TestContext::<Result<R, E::Error>>::new();
+        let reply_to = asker.context().reply_to(|result| result);
+
         let message = make_message(reply_to);
-        self.when_incoming(Incoming::Message(message))
+        let mut me = self.when_incoming(Incoming::Message(message));
+
+        me.ask_result = match asker.take_incoming().into_iter().next() {
+            Some(Incoming::Message(result)) => Some(result),
+            None => None,
+            _ => panic!("when_ask: unexpected incoming message"),
+        };
+
+        me
     }
 
-    pub fn when_ask_hosted<M, R>(
+    pub fn when_ask_hosted<M>(
         self,
         make_message: impl FnOnce(ReplyTo<Result<R, E::Error>>) -> M,
     ) -> Self
     where
         E: EventSourced<Command = Hosted<M>>,
-        E::Error: 'static,
-        R: 'static,
+        E::Error: Send + 'static,
+        R: Send + 'static,
     {
         self.when_ask(|reply_to| Hosted::Message(make_message(reply_to)))
     }
@@ -178,13 +210,23 @@ where
             .entity
             .handle(self.context.context(), incoming, &self.state);
 
-        let events = result
+        self.emitted_events = result
             .as_ref()
             .ok()
             .map(|effect| effect.events().to_vec())
             .unwrap_or_default();
 
-        self.when_result = Some(result);
-        self.given(events)
+        match result {
+            Ok(effect) => {
+                let settlement = testing::settle(&self.entity, self.state, effect);
+                self.state = settlement.state;
+                self.handle_result = Some(Ok(()));
+            }
+            Err(error) => {
+                self.handle_result = Some(Err(error));
+            }
+        }
+
+        self
     }
 }

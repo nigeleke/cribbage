@@ -16,8 +16,7 @@ pub struct LobbyHost {
 }
 
 impl LobbyHost {
-    /// Creates a lobby host using the Tellus host actor.
-    pub fn new(host: ActorRef<HostEnvelope<LobbyId, LobbyCommand>>) -> Self {
+    fn new(host: ActorRef<HostEnvelope<LobbyId, LobbyCommand>>) -> Self {
         Self { host }
     }
 
@@ -26,7 +25,6 @@ impl LobbyHost {
         E: EventStore + Send + Sync + 'static,
         S: SnapshotStore + Send + Sync + 'static,
     {
-        println!("start 1");
         let system = ActorSystem::new(Host::new(
             config,
             move |key: &LobbyId, ctx: &ActorContext<_>| {
@@ -34,47 +32,31 @@ impl LobbyHost {
             },
         ));
 
-        println!("start 2");
         let host = system.root().clone();
-        println!("start 3");
 
         // dropping the system stops no actor
         drop(system);
-        println!("start 4");
 
-        Self { host }
+        Self::new(host)
     }
 
     pub async fn create(&self, host: UserId) -> Result<LobbyId, LobbyHostError> {
         let lobby_id = LobbyId::new();
 
-        // Option A: entity replies with () and we already know the id
-        self.send(lobby_id, |reply_to| LobbyCommand::Create {
-            host,
-            reply_to, // ReplyTo<Result<(), LobbyError>>
-        })
-        .await?;
+        self.ask(lobby_id, |reply_to| LobbyCommand::Create { host, reply_to })
+            .await?;
+
         Ok(lobby_id)
-
-        // Option B: entity replies with the LobbyId
-        // self.send(lobby_id, |reply_to| LobbyCommand::Create {
-        //     host,
-        //     reply_to, // ReplyTo<Result<LobbyId, LobbyError>>
-        // })
-        // .await
     }
 
-    pub async fn join(&self, lobby: LobbyId, guest: UserId) -> Result<(), LobbyHostError> {
-        self.send(lobby, |reply_to| LobbyCommand::Join {
-            guest,
-            reply_to, // ReplyTo<Result<(), LobbyError>>
-        })
-        .await
+    pub async fn join(&self, lobby_id: LobbyId, guest: UserId) -> Result<(), LobbyHostError> {
+        self.ask(lobby_id, |reply_to| LobbyCommand::Join { guest, reply_to })
+            .await
     }
 
-    async fn send<T>(
+    async fn ask<T>(
         &self,
-        lobby: LobbyId,
+        lobby_id: LobbyId,
         make_command: impl FnOnce(ReplyTo<Result<T, LobbyError>>) -> LobbyCommand,
     ) -> Result<T, LobbyHostError>
     where
@@ -82,7 +64,7 @@ impl LobbyHost {
     {
         self.host
             .ask(Duration::from_secs(5), |reply_to| HostEnvelope {
-                key: lobby,
+                key: lobby_id,
                 message: make_command(reply_to),
             })
             .await

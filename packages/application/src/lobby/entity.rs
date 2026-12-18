@@ -27,27 +27,36 @@ impl LobbyEntity {
         state: &LobbyState,
         command: LobbyCommand,
     ) -> Result<Effect<Self>, LobbyError> {
-        match (command, state) {
+        let effect = match (command, state) {
             (LobbyCommand::Create { host, reply_to }, LobbyState::Unpaired) => {
                 let id = self.id;
-                Ok(Effect::persist(LobbyEvent::LobbyCreated { host })
-                    .then(move |_| reply_to.reply(Ok(id))))
+                Effect::persist(LobbyEvent::LobbyCreated { host })
+                    .then(move |_| reply_to.reply(Ok(id)))
             }
 
-            (LobbyCommand::Create { .. }, _) => Err(LobbyError::LobbyExists),
+            (LobbyCommand::Create { reply_to, .. }, _) => {
+                Effect::none().then(|_| reply_to.reply(Err(LobbyError::LobbyExists)))
+            }
 
-            (LobbyCommand::Join { .. }, LobbyState::Unpaired) => Err(LobbyError::LobbyEmpty),
+            (LobbyCommand::Join { reply_to, .. }, LobbyState::Unpaired) => {
+                Effect::none().then(|_| reply_to.reply(Err(LobbyError::LobbyEmpty)))
+            }
 
             (LobbyCommand::Join { guest, reply_to }, LobbyState::WaitingForGuest { host, .. }) => {
-                (guest != *host)
-                    .then_some(())
-                    .ok_or(LobbyError::HostAlreadyJoined)?;
-                Ok(Effect::persist(LobbyEvent::GuestJoined { guest })
-                    .then(move |_| reply_to.reply(Ok(()))))
+                if guest == *host {
+                    Effect::none().then(|_| reply_to.reply(Err(LobbyError::HostAlreadyJoined)))
+                } else {
+                    Effect::persist(LobbyEvent::GuestJoined { guest })
+                        .then(move |_| reply_to.reply(Ok(())))
+                }
             }
 
-            (LobbyCommand::Join { .. }, LobbyState::Paired { .. }) => Err(LobbyError::LobbyFull),
-        }
+            (LobbyCommand::Join { reply_to, .. }, LobbyState::Paired { .. }) => {
+                Effect::none().then(|_| reply_to.reply(Err(LobbyError::LobbyFull)))
+            }
+        };
+
+        Ok(effect)
     }
 
     fn try_apply(state: LobbyState, event: LobbyEvent) -> Result<LobbyState, LobbyError> {

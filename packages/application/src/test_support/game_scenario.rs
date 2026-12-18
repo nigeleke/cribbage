@@ -6,9 +6,12 @@ use cribbage_domain::prelude::{
     HasRoles, PlayOutcome, PlayState, Player, Roles, ScoreCribOutcome, ScoreDealerOutcome,
     ScorePoneOutcome,
 };
+use tellus::testing::TestContext;
 
 use crate::{
-    game::{DeckSource, Game, GameCommand as GC, GameEvent as GE, GameId, GameState as GS, Users},
+    game::{
+        DeckSource, GameCommand as GC, GameEntity, GameEvent as GE, GameId, GameState as GS, Users,
+    },
     user::UserId,
 };
 
@@ -27,37 +30,37 @@ enum Next {
 }
 
 macro_rules! transition {
-        (
-            $self:expr,
-            $variant:pat,
-            $action:expr,
-            $( $outcome:pat => $result:expr ),+ $(,)?
-        ) => {{
-            let GameScenario {
-                id,
-                mut state,
-                mut events,
-            } = $self;
+    (
+        $self:expr,
+        $variant:pat,
+        $action:expr,
+        $( $outcome:pat => $result:expr ),+ $(,)?
+    ) => {{
+        let GameScenario {
+            id,
+            mut state,
+            mut events,
+        } = $self;
 
-            match *state {
-                $variant => {
-                    match $action {
-                        Ok(outcome) => {
-                            let (new_state, new_events) = match outcome {
-                                $( $outcome => $result ),+
-                            };
-                            state = Box::new(new_state);
-                            events.extend(new_events);
-                        }
-                        Err(e) => panic!("domain error: {e}"),
-                    };
-                }
-                other => panic!("invalid state for action: {} while {:?}", stringify!($action), other),
-            };
+        match *state {
+            $variant => {
+                match $action {
+                    Ok(outcome) => {
+                        let (new_state, new_events) = match outcome {
+                            $( $outcome => $result ),+
+                        };
+                        state = Box::new(new_state);
+                        events.extend(new_events);
+                    }
+                    Err(e) => panic!("domain error: {e}"),
+                };
+            }
+            other => panic!("invalid state for action: {} while {:?}", stringify!($action), other),
+        };
 
-            GameScenario { id, state, events }
-        }};
-    }
+        GameScenario { id, state, events }
+    }};
+}
 
 impl GameScenario {
     pub fn users(&self) -> Users {
@@ -148,12 +151,12 @@ impl GameScenario {
         self.given_dealing().advance_to_finished()
     }
 
-    pub fn to_fixture_init(self) -> EntityFixture<Game> {
-        let game = Game::new(self.id);
+    pub fn to_fixture_init<R>(self) -> EntityFixture<GameEntity, R> {
+        let game = GameEntity::new(self.id);
         EntityFixture::new(game)
     }
 
-    pub fn to_fixture(self) -> EntityFixture<Game> {
+    pub fn to_fixture<R>(self) -> EntityFixture<GameEntity, R> {
         let events = self.events.clone();
         self.to_fixture_init().given(events)
     }
@@ -240,6 +243,9 @@ impl GameScenario {
     }
 
     fn do_advance_to_finished_step(self) -> Next {
+        let reply_sink = TestContext::<()>::new();
+        let reply_to = reply_sink.context().reply_to(|_res| ());
+
         match &*self.state {
             GS::Dealing { .. } => Next::Continue(self.do_deal()),
 
@@ -267,7 +273,7 @@ impl GameScenario {
                     match *updated.state {
                         GS::Playing { .. } => Next::Continue(updated),
                         GS::ScoringPone { .. } => Next::Continue(updated),
-                        GS::Finished { .. } => Next::Finished(updated, GC::Go { user }),
+                        GS::Finished { .. } => Next::Finished(updated, GC::Go { user, reply_to }),
                         _ => unreachable!(),
                     }
                 } else {
@@ -275,7 +281,14 @@ impl GameScenario {
                     let updated = self.do_play(user, card);
                     match *updated.state {
                         GS::Playing { .. } | GS::ScoringPone { .. } => Next::Continue(updated),
-                        GS::Finished { .. } => Next::Finished(updated, GC::PlayCard { user, card }),
+                        GS::Finished { .. } => Next::Finished(
+                            updated,
+                            GC::PlayCard {
+                                user,
+                                card,
+                                reply_to,
+                            },
+                        ),
                         _ => unreachable!(),
                     }
                 }

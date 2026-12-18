@@ -18,7 +18,7 @@ mod test_support;
 /// Commonly used types from the crate.
 pub mod prelude {
     pub use super::{
-        game::{DeckSource, Game, GameCommand, GameError, GameEvent, GameId, GameState, Users},
+        game::{DeckSource, GameEntity, GameCommand, GameError, GameEvent, GameId, GameState, Users},
         lobby::{LobbyCommand, LobbyError, LobbyEvent, LobbyId, LobbyState},
     };
     // pub use super::persistence::{PersistedCard, PersistedCards, PersistedDiscard};

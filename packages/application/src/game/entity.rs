@@ -11,12 +11,12 @@ use tellus::{
 use crate::game::{GameCommand, GameError, GameEvent, GameId, GameState};
 
 /// Identifies a cribbage game.
-pub struct Game {
+pub struct GameEntity {
     id: GameId,
     name: String,
 }
 
-impl Game {
+impl GameEntity {
     /// Creates a game with the specified identifier.
     pub fn new(id: GameId) -> Self {
         let name = ganerate_game_name();
@@ -31,6 +31,116 @@ impl Game {
     pub(crate) fn persistence_id(&self) -> PersistenceId {
         PersistenceId::new("game", self.id.to_string())
             .expect("game id produces a valid persistence id")
+    }
+
+    fn handle_command(
+        &self,
+        state: &GameState,
+        command: GameCommand,
+    ) -> Result<Effect<Self>, GameError> {
+        println!("GameEntity::handle_command {command:?}");
+        let effect = match (command, state) {
+            (
+                GameCommand::CreateGame {
+                    users,
+                    deck,
+                    reply_to,
+                },
+                GameState::PendingCreation,
+            ) => {
+                let id = self.id;
+                Effect::persist(GameEvent::GameCreated { users, deck })
+                    .then(move |_| reply_to.reply(Ok(id)))
+            }
+
+            (GameCommand::CutForDeal { user, reply_to }, GameState::Starting { game, users }) => {
+                match users
+                    .player(user)
+                    .ok_or(GameError::UnknownUser(user))
+                    .and_then(|player| game.validate_cut_for_deal(player).map_err(GameError::from))
+                {
+                    Ok(_) => Effect::persist(GameEvent::CutForDealMade { user })
+                        .then(move |_| reply_to.reply(Ok(()))),
+                    Err(error) => Effect::none().then(move |_| reply_to.reply(Err(error))),
+                }
+            }
+
+            (GameCommand::DealHands { deck }, GameState::Dealing { game, .. }) => {
+                match game.validate_deal(&deck) {
+                    Ok(_) => Effect::persist(GameEvent::HandsDealt { deck }),
+                    Err(_) => Effect::none(),
+                }
+            }
+
+            (
+                GameCommand::Discard {
+                    user,
+                    discard,
+                    reply_to,
+                },
+                GameState::Discarding { game, users },
+            ) => match users
+                .player(user)
+                .ok_or(GameError::UnknownUser(user))
+                .and_then(|player| {
+                    game.validate_discard(player, discard)
+                        .map_err(GameError::from)
+                }) {
+                Ok(_) => Effect::persist(GameEvent::DiscardMade { user, discard })
+                    .then(move |_| reply_to.reply(Ok(()))),
+                Err(error) => Effect::none().then(move |_| reply_to.reply(Err(error))),
+            },
+
+            (GameCommand::CutStarter, GameState::Cutting { game, .. }) => {
+                match game.validate_cut_starter() {
+                    Ok(_) => Effect::persist(GameEvent::StarterCut),
+                    Err(_) => Effect::none(),
+                }
+            }
+
+            (
+                GameCommand::PlayCard {
+                    user,
+                    card,
+                    reply_to,
+                },
+                GameState::Playing { game, users },
+            ) => match users
+                .player(user)
+                .ok_or(GameError::UnknownUser(user))
+                .and_then(|player| game.validate_play(player, card).map_err(GameError::from))
+            {
+                Ok(_) => Effect::persist(GameEvent::CardPlayed { user, card })
+                    .then(move |_| reply_to.reply(Ok(()))),
+                Err(error) => Effect::none().then(move |_| reply_to.reply(Err(error))),
+            },
+
+            (GameCommand::Go { user, reply_to }, GameState::Playing { game, users }) => match users
+                .player(user)
+                .ok_or(GameError::UnknownUser(user))
+                .and_then(|player| game.validate_go(player).map_err(GameError::from))
+            {
+                Ok(_) => Effect::persist(GameEvent::GoMade { user })
+                    .then(move |_| reply_to.reply(Ok(()))),
+                Err(error) => Effect::none().then(move |_| reply_to.reply(Err(error))),
+            },
+
+            (GameCommand::ScorePone, GameState::ScoringPone { .. }) => {
+                Effect::persist(GameEvent::PoneScoreMade)
+            }
+
+            (GameCommand::ScoreDealer, GameState::ScoringDealer { .. }) => {
+                Effect::persist(GameEvent::DealerScoreMade)
+            }
+
+            (GameCommand::ScoreCrib, GameState::ScoringCrib { .. }) => {
+                Effect::persist(GameEvent::CribScoreMade)
+            }
+
+            (_, _) => Effect::none(),
+        };
+
+        Ok(effect)
     }
 
     fn try_apply(&self, state: GameState, event: GameEvent) -> Result<GameState, GameError> {
@@ -134,7 +244,7 @@ impl Game {
     }
 }
 
-impl EventSourced for Game {
+impl EventSourced for GameEntity {
     type Command = Hosted<GameCommand>;
     type Event = GameEvent;
     type Timers = Untimed;
@@ -155,95 +265,17 @@ impl EventSourced for Game {
         Ok(snapshot)
     }
 
-    #[rustfmt::skip]
     fn handle(
         &self,
         _context: &ActorContext<Self::Command>,
         incoming: Incoming<Self::Command>,
         state: &Self::State,
     ) -> Result<Effect<Self>, Self::Error> {
-        let effect = match incoming {
-            Incoming::Message(Hosted::Message(message)) => match (message, state) {
-                (
-                    GameCommand::CreateGame { users, deck },
-                    GameState::PendingCreation
-                ) => {
-                    Effect::persist(GameEvent::GameCreated { users, deck })
-                }
-
-                (
-                    GameCommand::CutForDeal { user },
-                    GameState::Starting { game, users }
-                ) => {
-                    let player = users.player(user).ok_or(GameError::UnknownUser(user))?;
-                    game.validate_cut_for_deal(player)?;
-                    Effect::persist(GameEvent::CutForDealMade { user })
-                }
-
-                (
-                    GameCommand::DealHands { deck },
-                    GameState::Dealing { game, .. }
-                ) => {
-                    game.validate_deal(&deck)?;
-                    Effect::persist(GameEvent::HandsDealt { deck })
-                }
-
-                (
-                    GameCommand::Discard { user, discard },
-                    GameState::Discarding { game, users }
-                ) => {
-                    let player = users.player(user).ok_or(GameError::UnknownUser(user))?;
-                    game.validate_discard(player, discard)?;
-                    Effect::persist(GameEvent::DiscardMade { user, discard })
-                }
-
-                (
-                    GameCommand::CutStarter,
-                    GameState::Cutting { game, .. }
-                ) => {
-                    game.validate_cut_starter()?;
-                    Effect::persist(GameEvent::StarterCut)
-                }
-
-                (
-                    GameCommand::PlayCard { user, card },
-                    GameState::Playing { game, users }
-                ) => {
-                    let player = users.player(user).ok_or(GameError::UnknownUser(user))?;
-                    game.validate_play(player, card)?;
-                    Effect::persist(GameEvent::CardPlayed { user, card })
-                }
-
-                (
-                    GameCommand::Go { user },
-                    GameState::Playing { game, users }
-                ) => {
-                    let player = users.player(user).ok_or(GameError::UnknownUser(user))?;
-                    game.validate_go(player)?;
-                    Effect::persist(GameEvent::GoMade { user })
-                }
-
-                (
-                    GameCommand::ScorePone,
-                    GameState::ScoringPone { .. }
-                ) => Effect::persist(GameEvent::PoneScoreMade),
-
-                (
-                    GameCommand::ScoreDealer,
-                    GameState::ScoringDealer { .. }
-                ) => Effect::persist(GameEvent::DealerScoreMade),
-
-                (
-                    GameCommand::ScoreCrib,
-                    GameState::ScoringCrib { .. }
-                ) => Effect::persist(GameEvent::CribScoreMade),
-
-                (_, _) => Effect::none(),
-            },
-            _ => Effect::none(),
-        };
-
-        Ok(effect)
+        match incoming {
+            Incoming::Message(Hosted::Message(command)) => self.handle_command(state, command),
+            Incoming::Message(Hosted::Passivate) => Ok(Effect::stop()),
+            Incoming::Terminated(_) => Ok(Effect::none()),
+        }
     }
 
     fn apply(&self, state: Self::State, event: Self::Event) -> Self::State {
@@ -266,3 +298,7 @@ fn ganerate_game_name() -> String {
         ANIMALS[fastrand::usize(..ANIMALS.len())]
     )
 }
+
+#[cfg(test)]
+#[coverage(off)]
+mod tests;

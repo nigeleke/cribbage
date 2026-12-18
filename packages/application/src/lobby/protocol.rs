@@ -16,7 +16,6 @@ pub enum LobbyCommand {
     Create {
         /// The user hosting the session.
         host: UserId,
-
         /// Receives the result once the lobby has been created.
         reply_to: ReplyTo<Result<LobbyId, LobbyError>>,
     },
@@ -25,7 +24,6 @@ pub enum LobbyCommand {
     Join {
         /// The user joining as the guest.
         guest: UserId,
-
         /// Receives the result once the lobby has been joined.
         reply_to: ReplyTo<Result<(), LobbyError>>,
     },

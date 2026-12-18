@@ -1,7 +1,7 @@
 use tellus::{HostConfig, InMemoryStore, Persistence};
 
 use crate::{
-    lobby::{LobbyHost, LobbyId},
+    lobby::{LobbyError, LobbyHost, LobbyHostError, LobbyId},
     user::UserId,
 };
 
@@ -38,5 +38,8 @@ async fn join_nonexistent_lobby_fails() {
 
     let result = lobby_host.join(lobby_id, guest).await;
 
-    assert!(result.is_err());
+    assert!(
+        matches!(result, Err(LobbyHostError::Rejected(_))),
+        "expected LobbyHostError::Rejected, got {result:?}"
+    );
 }

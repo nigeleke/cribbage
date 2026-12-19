@@ -143,7 +143,7 @@ impl GameEntity {
         Ok(effect)
     }
 
-    fn try_apply(&self, state: GameState, event: GameEvent) -> Result<GameState, GameError> {
+    fn try_apply(state: GameState, event: GameEvent) -> Result<GameState, GameError> {
         match (state, event) {
             (GameState::PendingCreation, GameEvent::GameCreated { users, deck }) => {
                 let game = DomainGame::new(deck);
@@ -235,10 +235,12 @@ impl GameEntity {
                 tracing::error!(
                     state = ?state,
                     event = ?event,
-                    "Unhandled event for game state"
+                    "GameEntity::try_apply: unhandled state/event"
                 );
 
-                Err(GameError::UnhandledEvent)
+                panic!(
+                    "GameEntity::try_apply: unhandled state/event\n  state: {state:?}\n  event: {event:?}"
+                );
             }
         }
     }
@@ -279,8 +281,17 @@ impl EventSourced for GameEntity {
     }
 
     fn apply(&self, state: Self::State, event: Self::Event) -> Self::State {
-        self.try_apply(state, event)
-            .expect("event should be applied successfully")
+        match Self::try_apply(state, event.clone()) {
+            Ok(state) => state,
+            Err(error) => {
+                tracing::error!(
+                    error = ?error,
+                    event = ?event,
+                    "GameEntity::apply: failed to apply event"
+                );
+                panic!("GameEntity::apply: failed to apply event {event:?}");
+            }
+        }
     }
 }
 

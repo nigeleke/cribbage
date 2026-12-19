@@ -82,10 +82,12 @@ impl LobbyEntity {
                 tracing::error!(
                     state = ?state,
                     event = ?event,
-                    "Unhandled event for lobby state"
+                    "LobbyEntity::try_apply: unhandled state/event"
                 );
 
-                Err(LobbyError::UnhandledEvent)
+                panic!(
+                    "LobbyEntity::try_apply unhandled state/event\n  state: {state:?}\n  {event:?}"
+                );
             }
         }
     }
@@ -126,7 +128,17 @@ impl EventSourced for LobbyEntity {
     }
 
     fn apply(&self, state: LobbyState, event: LobbyEvent) -> LobbyState {
-        Self::try_apply(state, event).expect("event should be applied successfully")
+        match Self::try_apply(state, event.clone()) {
+            Ok(state) => state,
+            Err(error) => {
+                tracing::error!(
+                    error = ?error,
+                    event = ?event,
+                    "LobbyEntity::apply: failed to apply event"
+                );
+                panic!("LobbyEntity::apply: failed to apply event {event:?}");
+            }
+        }
     }
 }
 

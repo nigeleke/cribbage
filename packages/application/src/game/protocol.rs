@@ -88,10 +88,6 @@ pub enum GameError {
     #[error("game-error.decode-error")]
     DecodeError,
 
-    /// The event cannot be applied in the current game state.
-    #[error("game-error.unhandled-event")]
-    UnhandledEvent,
-
     /// An error reported by the cribbage domain.
     #[error("game-error.{0}")]
     DomainError(#[from] cribbage_domain::prelude::DomainError),

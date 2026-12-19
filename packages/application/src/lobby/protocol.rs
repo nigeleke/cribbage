@@ -47,8 +47,4 @@ pub enum LobbyError {
     /// The lobby is empty; joins are not permitted.
     #[error("lobby-error.lobby-empty")]
     LobbyEmpty,
-
-    /// The event is not valid for the current lobby state.
-    #[error("lobby-error.unhandled-event")]
-    UnhandledEvent,
 }

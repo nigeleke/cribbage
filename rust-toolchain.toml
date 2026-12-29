@@ -1,5 +1,5 @@
 [toolchain]
-channel = "nightly"
 # Required for tests:
 # `#![feature(coverage_attribute)]`
 # `[coverage(off)]`
+channel = "nightly"

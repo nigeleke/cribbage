@@ -18,10 +18,6 @@ impl LobbyEntity {
         Self { id }
     }
 
-    pub(crate) fn persistence_id(&self) -> PersistenceId {
-        PersistenceId::new("lobby", self.id.to_string()).expect("valid persistence id required")
-    }
-
     fn handle_command(
         &self,
         state: &LobbyState,
@@ -103,7 +99,7 @@ impl EventSourced for LobbyEntity {
     type Snapshot = LobbyState;
 
     fn persistence_id(&self) -> PersistenceId {
-        self.persistence_id()
+        PersistenceId::new("lobby", self.id.to_string()).expect("valid persistence id required")
     }
 
     fn init(&self) -> Result<Self::State, LobbyError> {

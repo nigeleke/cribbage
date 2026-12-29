@@ -1,6 +1,7 @@
 use cribbage_macros::IdV4;
 use serde::{Deserialize, Serialize};
 use tellus::ReplyTo;
+use thiserror::Error;
 use uuid::Uuid;
 
 use crate::user::UserId;
@@ -30,7 +31,7 @@ pub enum LobbyCommand {
 }
 
 /// Errors that can occur when processing a lobby.
-#[derive(Debug, PartialEq, thiserror::Error)]
+#[derive(Debug, PartialEq, Error)]
 pub enum LobbyError {
     /// The lobby is already created and hosted.
     #[error("lobby-error.lobby-exists")]

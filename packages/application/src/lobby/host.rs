@@ -16,14 +16,10 @@ pub struct LobbyHost {
 }
 
 impl LobbyHost {
-    fn new(host: ActorRef<HostEnvelope<LobbyId, LobbyCommand>>) -> Self {
-        Self { host }
-    }
-
     pub fn start<E, S>(persistence: Persistence<E, S>, config: HostConfig) -> Self
     where
-        E: EventStore + Send + Sync + 'static,
-        S: SnapshotStore + Send + Sync + 'static,
+        E: EventStore,
+        S: SnapshotStore,
     {
         let system = ActorSystem::new(Host::new(
             config,
@@ -37,7 +33,7 @@ impl LobbyHost {
         // dropping the system stops no actor
         drop(system);
 
-        Self::new(host)
+        Self { host }
     }
 
     pub async fn create(&self, host: UserId) -> Result<LobbyId, LobbyHostError> {

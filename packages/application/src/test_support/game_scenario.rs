@@ -152,7 +152,7 @@ impl GameScenario {
     }
 
     pub fn to_fixture_init<R>(self) -> EntityFixture<GameEntity, R> {
-        let game = GameEntity::new(self.id);
+        let game = GameEntity::new(self.id, "game-entity-fixture");
         EntityFixture::new(game)
     }
 

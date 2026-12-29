@@ -1,5 +1,3 @@
-use std::sync::LazyLock;
-
 use cribbage_domain::prelude::{
     CutForDealOutcome, CutStarterOutcome, DealOutcome, DiscardOutcome, Game as DomainGame,
     GoOutcome, PlayOutcome, ScoreCribOutcome, ScoreDealerOutcome, ScorePoneOutcome,
@@ -18,19 +16,14 @@ pub struct GameEntity {
 
 impl GameEntity {
     /// Creates a game with the specified identifier.
-    pub fn new(id: GameId) -> Self {
-        let name = ganerate_game_name();
+    pub fn new(id: GameId, name: &str) -> Self {
+        let name = String::from(name);
         Self { id, name }
     }
 
     /// Return the generated nick-name.
     pub fn name(&self) -> &str {
         &self.name
-    }
-
-    pub(crate) fn persistence_id(&self) -> PersistenceId {
-        PersistenceId::new("game", self.id.to_string())
-            .expect("game id produces a valid persistence id")
     }
 
     fn handle_command(
@@ -256,7 +249,8 @@ impl EventSourced for GameEntity {
     type Snapshot = GameState;
 
     fn persistence_id(&self) -> PersistenceId {
-        self.persistence_id()
+        PersistenceId::new("game", self.id.to_string())
+            .expect("game id produces a valid persistence id")
     }
 
     fn init(&self) -> Result<Self::State, Self::Error> {
@@ -293,21 +287,6 @@ impl EventSourced for GameEntity {
             }
         }
     }
-}
-
-const ANIMALS_TXT: &str = include_str!("../../data/animals.txt");
-static ANIMALS: LazyLock<Vec<&'static str>> = LazyLock::new(|| ANIMALS_TXT.lines().collect());
-
-const ADJECTIVES_TXT: &str = include_str!("../../data/adjectives.txt");
-static ADJECTIVES: LazyLock<Vec<&'static str>> = LazyLock::new(|| ADJECTIVES_TXT.lines().collect());
-
-fn ganerate_game_name() -> String {
-    format!(
-        "{} {} {}",
-        ADJECTIVES[fastrand::usize(..ADJECTIVES.len())],
-        ADJECTIVES[fastrand::usize(..ADJECTIVES.len())],
-        ANIMALS[fastrand::usize(..ANIMALS.len())]
-    )
 }
 
 #[cfg(test)]

@@ -2,6 +2,7 @@ use cribbage_domain::prelude::{Card, Deck, Discard, Player};
 use cribbage_macros::IdV7;
 use serde::{Deserialize, Serialize};
 use tellus::ReplyTo;
+use thiserror::Error;
 
 use crate::user::UserId;
 
@@ -78,7 +79,7 @@ pub enum GameCommand {
 }
 
 /// Errors that can occur while processing a cribbage game.
-#[derive(Debug, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, PartialEq, Eq, Error)]
 pub enum GameError {
     /// The user is not participating in the game.
     #[error("game-error.unknown-user")]

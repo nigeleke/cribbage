@@ -1,4 +1,4 @@
-use std::time::Duration;
+use std::{sync::LazyLock, time::Duration};
 
 use tellus::{
     ActorContext, ActorRef, ActorSystem, AskError, EventStore, Host, HostConfig, HostEnvelope,
@@ -16,28 +16,25 @@ pub struct GameHost {
 }
 
 impl GameHost {
-    fn new(host: ActorRef<HostEnvelope<GameId, GameCommand>>) -> Self {
-        Self { host }
-    }
-
     pub fn start<E, S>(persistence: Persistence<E, S>, config: HostConfig) -> Self
     where
-        E: EventStore + Send + Sync + 'static,
-        S: SnapshotStore + Send + Sync + 'static,
+        E: EventStore,
+        S: SnapshotStore,
     {
         let system = ActorSystem::new(Host::new(
             config,
             move |key: &GameId, ctx: &ActorContext<_>| {
-                ctx.spawn_event_sourced(GameEntity::new(*key), persistence.clone())
+                let name = generate_game_name();
+                ctx.spawn_event_sourced(GameEntity::new(*key, &name), persistence.clone())
             },
         ));
 
         let host = system.root().clone();
 
-        // Dropping the system stops no actor.
+        // dropping the system stops no actor
         drop(system);
 
-        Self::new(host)
+        Self { host }
     }
 
     /// Creates a game for the specified users.
@@ -64,14 +61,6 @@ impl GameHost {
             .await
     }
 
-    // pub async fn deal_hands(
-    //     &self,
-    //     game: GameId,
-    //     deck: cribbage_domain::prelude::Deck,
-    // ) -> Result<(), GameHostError> {
-    //     self.tell(game, GameCommand::DealHands { deck }).await
-    // }
-
     pub async fn discard(
         &self,
         game: GameId,
@@ -85,10 +74,6 @@ impl GameHost {
         })
         .await
     }
-
-    // pub async fn cut_starter(&self, game: GameId) -> Result<(), GameHostError> {
-    //     self.tell(game, GameCommand::CutStarter).await
-    // }
 
     pub async fn play_card(
         &self,
@@ -108,27 +93,6 @@ impl GameHost {
         self.ask(game, |reply_to| GameCommand::Go { user, reply_to })
             .await
     }
-
-    //     pub async fn score_pone(&self, game: GameId) -> Result<(), GameHostError> {
-    //         self.tell(game, GameCommand::ScorePone).await
-    //     }
-    //
-    //     pub async fn score_dealer(&self, game: GameId) -> Result<(), GameHostError> {
-    //         self.tell(game, GameCommand::ScoreDealer).await
-    //     }
-    //
-    //     pub async fn score_crib(&self, game: GameId) -> Result<(), GameHostError> {
-    //         self.tell(game, GameCommand::ScoreCrib).await
-    //     }
-
-    //     async fn tell(&self, lobby: GameId, command: GameCommand) -> Result<(), GameError>k {
-    //         self.host.tell(HostEnvelope {
-    //             key: lobby,
-    //             message: command,
-    //         });
-    //
-    //         Ok(())
-    //     }
 
     async fn ask<T>(
         &self,
@@ -153,6 +117,21 @@ impl GameHost {
 pub enum GameHostError {
     Unavailable(AskError),
     Rejected(GameError),
+}
+
+const ANIMALS_TXT: &str = include_str!("../../data/animals.txt");
+static ANIMALS: LazyLock<Vec<&'static str>> = LazyLock::new(|| ANIMALS_TXT.lines().collect());
+
+const ADJECTIVES_TXT: &str = include_str!("../../data/adjectives.txt");
+static ADJECTIVES: LazyLock<Vec<&'static str>> = LazyLock::new(|| ADJECTIVES_TXT.lines().collect());
+
+fn generate_game_name() -> String {
+    format!(
+        "{} {} {}",
+        ADJECTIVES[fastrand::usize(..ADJECTIVES.len())],
+        ADJECTIVES[fastrand::usize(..ADJECTIVES.len())],
+        ANIMALS[fastrand::usize(..ANIMALS.len())]
+    )
 }
 
 #[cfg(test)]

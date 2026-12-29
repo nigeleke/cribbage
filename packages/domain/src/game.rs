@@ -8,6 +8,8 @@ pub use capabilities::{HasHands, HasPlayState, HasRoles, HasScoreboard};
 pub(crate) mod tests;
 
 // ------------------------------------
+use thiserror::Error;
+
 use crate::{
     card::Card,
     cards::{Crib, Deck, Hand},
@@ -169,7 +171,7 @@ pub struct Finished {
 }
 
 /// Errors that can arise when a command is rejected by the domain rules.
-#[derive(Debug, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, PartialEq, Eq, Error)]
 pub enum DomainError {
     /// The given player has already cut a card in the current deal-cut round.
     #[error("domain-error.player-already-cut")]

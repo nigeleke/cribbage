@@ -5,5 +5,5 @@ mod protocol;
 
 pub use entity::GameSessionEntity;
 pub use host::{GameSessionHost, GameSessionHostError};
-pub use persisted::{GameSessionEvent, GameSessionState};
+pub use persisted::{AckType, GameSessionEvent, GameSessionState};
 pub use protocol::{AckReply, GameSessionCommand, GameSessionError, GameSessionId};

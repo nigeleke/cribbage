@@ -58,7 +58,7 @@ impl GameSessionHost {
         Ok(session_id)
     }
 
-    pub async fn acknowledge_cut_for_deal(
+    pub async fn ack_cut_for_deal(
         &self,
         session_id: GameSessionId,
         user_id: UserId,
@@ -70,7 +70,7 @@ impl GameSessionHost {
         .await
     }
 
-    pub async fn acknowledge_starter_cut(
+    pub async fn ack_starter_cut(
         &self,
         session_id: GameSessionId,
         user_id: UserId,
@@ -82,7 +82,7 @@ impl GameSessionHost {
         .await
     }
 
-    pub async fn acknowledge_pone_score(
+    pub async fn ack_pone_score(
         &self,
         session_id: GameSessionId,
         user_id: UserId,
@@ -94,7 +94,7 @@ impl GameSessionHost {
         .await
     }
 
-    pub async fn acknowledge_dealer_score(
+    pub async fn ack_dealer_score(
         &self,
         session_id: GameSessionId,
         user_id: UserId,
@@ -106,7 +106,7 @@ impl GameSessionHost {
         .await
     }
 
-    pub async fn acknowledge_crib_score(
+    pub async fn ack_crib_score(
         &self,
         session_id: GameSessionId,
         user_id: UserId,
@@ -142,3 +142,7 @@ pub enum GameSessionHostError {
     Unavailable(AskError),
     Rejected(GameSessionError),
 }
+
+#[cfg(test)]
+#[coverage(off)]
+mod tests;

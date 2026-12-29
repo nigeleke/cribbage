@@ -6,10 +6,9 @@ use tellus::{Effect, EventSourced, Hosted, Incoming, PersistenceId, ReplyTo, Uns
 use crate::{
     game::Users,
     game_session::{
-        AckReply, GameSessionCommand, GameSessionError, GameSessionEvent, GameSessionId,
-        GameSessionState, persisted::AcknowledgementType,
+        AckReply, AckType, GameSessionCommand, GameSessionError, GameSessionEvent, GameSessionId,
+        GameSessionState,
     },
-    user::UserId,
 };
 
 pub struct GameSessionEntity {
@@ -26,15 +25,15 @@ impl GameSessionEntity {
         state: &GameSessionState,
         command: GameSessionCommand,
     ) -> Result<Effect<Self>, GameSessionError> {
-        let ack_reply = |acknowledged_by: Option<&HashSet<_>>, user_id| {
-            let acknowledged_count = match acknowledged_by {
+        let ack_reply = |acked_by: Option<&HashSet<_>>, user_id| {
+            let acked_count = match acked_by {
                 Some(acks) if acks.contains(&user_id) => acks.len(),
                 Some(acks) => acks.len() + 1,
                 None => 1,
             };
 
-            match acknowledged_count {
-                PLAYERS_PER_GAME => AckReply::Acknowledged,
+            match acked_count {
+                PLAYERS_PER_GAME => AckReply::Acked,
                 _ => AckReply::Pending,
             }
         };
@@ -78,11 +77,11 @@ impl GameSessionEntity {
                     users, acks_for, ..
                 },
             ) => handle_ack(
-                AcknowledgementType::CutForDeal,
+                AckType::CutForDeal,
                 users,
                 acks_for,
                 user_id,
-                GameSessionEvent::CutForDealAcknowledged { user_id },
+                GameSessionEvent::CutForDealAcked { user_id },
                 reply_to,
             ),
 
@@ -92,11 +91,11 @@ impl GameSessionEntity {
                     users, acks_for, ..
                 },
             ) => handle_ack(
-                AcknowledgementType::StarterCut,
+                AckType::StarterCut,
                 users,
                 acks_for,
                 user_id,
-                GameSessionEvent::StarterCutAcknowledged { user_id },
+                GameSessionEvent::StarterCutAcked { user_id },
                 reply_to,
             ),
 
@@ -106,11 +105,11 @@ impl GameSessionEntity {
                     users, acks_for, ..
                 },
             ) => handle_ack(
-                AcknowledgementType::PoneScore,
+                AckType::PoneScore,
                 users,
                 acks_for,
                 user_id,
-                GameSessionEvent::PoneScoreAcknowledged { user_id },
+                GameSessionEvent::PoneScoreAcked { user_id },
                 reply_to,
             ),
 
@@ -120,11 +119,11 @@ impl GameSessionEntity {
                     users, acks_for, ..
                 },
             ) => handle_ack(
-                AcknowledgementType::DealerScore,
+                AckType::DealerScore,
                 users,
                 acks_for,
                 user_id,
-                GameSessionEvent::DealerScoreAcknowledged { user_id },
+                GameSessionEvent::DealerScoreAcked { user_id },
                 reply_to,
             ),
 
@@ -134,11 +133,11 @@ impl GameSessionEntity {
                     users, acks_for, ..
                 },
             ) => handle_ack(
-                AcknowledgementType::CribScore,
+                AckType::CribScore,
                 users,
                 acks_for,
                 user_id,
-                GameSessionEvent::CribScoreAcknowledged { user_id },
+                GameSessionEvent::CribScoreAcked { user_id },
                 reply_to,
             ),
 
@@ -177,12 +176,12 @@ impl GameSessionEntity {
                     users,
                     acks_for,
                 },
-                GameSessionEvent::CutForDealAcknowledged { user_id },
+                GameSessionEvent::CutForDealAcked { user_id },
             ) => Ok(apply_ack(
                 game_id,
                 users,
                 acks_for,
-                AcknowledgementType::CutForDeal,
+                AckType::CutForDeal,
                 user_id,
             )),
 
@@ -192,12 +191,12 @@ impl GameSessionEntity {
                     users,
                     acks_for,
                 },
-                GameSessionEvent::StarterCutAcknowledged { user_id },
+                GameSessionEvent::StarterCutAcked { user_id },
             ) => Ok(apply_ack(
                 game_id,
                 users,
                 acks_for,
-                AcknowledgementType::StarterCut,
+                AckType::StarterCut,
                 user_id,
             )),
 
@@ -207,12 +206,12 @@ impl GameSessionEntity {
                     users,
                     acks_for,
                 },
-                GameSessionEvent::PoneScoreAcknowledged { user_id },
+                GameSessionEvent::PoneScoreAcked { user_id },
             ) => Ok(apply_ack(
                 game_id,
                 users,
                 acks_for,
-                AcknowledgementType::PoneScore,
+                AckType::PoneScore,
                 user_id,
             )),
 
@@ -222,12 +221,12 @@ impl GameSessionEntity {
                     users,
                     acks_for,
                 },
-                GameSessionEvent::DealerScoreAcknowledged { user_id },
+                GameSessionEvent::DealerScoreAcked { user_id },
             ) => Ok(apply_ack(
                 game_id,
                 users,
                 acks_for,
-                AcknowledgementType::DealerScore,
+                AckType::DealerScore,
                 user_id,
             )),
 
@@ -237,12 +236,12 @@ impl GameSessionEntity {
                     users,
                     acks_for,
                 },
-                GameSessionEvent::CribScoreAcknowledged { user_id },
+                GameSessionEvent::CribScoreAcked { user_id },
             ) => Ok(apply_ack(
                 game_id,
                 users,
                 acks_for,
-                AcknowledgementType::CribScore,
+                AckType::CribScore,
                 user_id,
             )),
 

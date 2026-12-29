@@ -75,7 +75,7 @@ pub enum GameSessionCommand {
 #[derive(Debug, PartialEq, Eq)]
 pub enum AckReply {
     Pending,
-    Acknowledged,
+    Acked,
 }
 
 #[derive(Debug, PartialEq, Eq, Error)]

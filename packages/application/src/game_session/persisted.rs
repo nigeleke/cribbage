@@ -12,11 +12,11 @@ use crate::{
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum GameSessionEvent {
     Created { users: Users, game_id: GameId },
-    CutForDealAcknowledged { user_id: UserId },
-    StarterCutAcknowledged { user_id: UserId },
-    PoneScoreAcknowledged { user_id: UserId },
-    DealerScoreAcknowledged { user_id: UserId },
-    CribScoreAcknowledged { user_id: UserId },
+    CutForDealAcked { user_id: UserId },
+    StarterCutAcked { user_id: UserId },
+    PoneScoreAcked { user_id: UserId },
+    DealerScoreAcked { user_id: UserId },
+    CribScoreAcked { user_id: UserId },
 }
 
 impl Versioned for GameSessionEvent {
@@ -33,7 +33,7 @@ pub enum GameSessionState {
     InProgress {
         game_id: GameId,
         users: Users,
-        acks_for: HashMap<AcknowledgementType, Acknowledgements>,
+        acks_for: HashMap<AckType, Acks>,
     },
 }
 
@@ -45,27 +45,27 @@ impl GameSessionState {
         }
     }
 
-    pub fn cut_for_deal_is_acknowledged(&self) -> bool {
-        self.is_acknowledged(AcknowledgementType::CutForDeal)
+    pub fn cut_for_deal_is_acked(&self) -> bool {
+        self.is_acked(AckType::CutForDeal)
     }
 
-    pub fn starter_cut_is_acknowledged(&self) -> bool {
-        self.is_acknowledged(AcknowledgementType::StarterCut)
+    pub fn starter_cut_is_acked(&self) -> bool {
+        self.is_acked(AckType::StarterCut)
     }
 
-    pub fn pone_score_is_acknowledged(&self) -> bool {
-        self.is_acknowledged(AcknowledgementType::PoneScore)
+    pub fn pone_score_is_acked(&self) -> bool {
+        self.is_acked(AckType::PoneScore)
     }
 
-    pub fn dealer_score_is_acknowledged(&self) -> bool {
-        self.is_acknowledged(AcknowledgementType::DealerScore)
+    pub fn dealer_score_is_acked(&self) -> bool {
+        self.is_acked(AckType::DealerScore)
     }
 
-    pub fn crib_score_is_acknowledged(&self) -> bool {
-        self.is_acknowledged(AcknowledgementType::CribScore)
+    pub fn crib_score_is_acked(&self) -> bool {
+        self.is_acked(AckType::CribScore)
     }
 
-    fn is_acknowledged(&self, ack_type: AcknowledgementType) -> bool {
+    fn is_acked(&self, ack_type: AckType) -> bool {
         match self {
             Self::PendingCreation => false,
             Self::InProgress {
@@ -79,10 +79,10 @@ impl GameSessionState {
     }
 }
 
-type Acknowledgements = HashSet<UserId>;
+type Acks = HashSet<UserId>;
 
 #[derive(Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum AcknowledgementType {
+pub enum AckType {
     CutForDeal,
     StarterCut,
     PoneScore,
